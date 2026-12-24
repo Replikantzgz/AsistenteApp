@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -79,6 +80,11 @@ class PanelActivity : ComponentActivity() {
     }
 }
 
+private val PanBlue = Color(0xFF2F5BEA)
+private val PanInk = Color(0xFF0F172A)
+private val PanMuted = Color(0xFF64748B)
+private val PanRow = Color(0xFFF5F7FB)
+
 private data class Row3(val title: String, val sub: String, val side: String = "", val strong: Boolean = false)
 
 @Composable
@@ -87,7 +93,8 @@ private fun Persiana(which: String, sv: com.iatualcance.alfred.Services, onClose
     var shown by remember { mutableStateOf(false) }
     var rows by remember { mutableStateOf<List<Row3>?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
-    val title = when (which) { "agenda" -> "AGENDA · HOY"; "notes" -> "NOTAS Y TAREAS"; else -> "CORREO" }
+    val unread = rows?.count { it.strong } ?: 0
+    val title = when (which) { "agenda" -> "AGENDA · HOY"; "notes" -> "NOTAS Y TAREAS"; else -> if (unread > 0) "CORREO · $unread SIN LEER" else "CORREO" }
     val route = when (which) { "agenda" -> "calendario"; "notes" -> "notas"; else -> "correo" }
     val hm = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -117,11 +124,11 @@ private fun Persiana(which: String, sv: com.iatualcance.alfred.Services, onClose
         AnimatedVisibility(shown, enter = expandVertically(tween(260), expandFrom = Alignment.Top), exit = shrinkVertically(tween(220), shrinkTowards = Alignment.Top)) {
             Column(
                 Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}
-                    .background(Surf, RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)).statusBarsPadding().padding(bottom = 10.dp),
+                    .background(Color.White, RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)).statusBarsPadding().padding(bottom = 10.dp),
             ) {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = Ink, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onOpen(route) }) { Text("Abrir en Alfred", color = Red, fontWeight = FontWeight.Bold) }
+                    Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit(0.6f, androidx.compose.ui.unit.TextUnitType.Sp), color = PanBlue, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onOpen(route) }) { Text("Abrir", color = PanBlue, fontWeight = FontWeight.Bold) }
                 }
                 Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
@@ -130,19 +137,21 @@ private fun Persiana(which: String, sv: com.iatualcance.alfred.Services, onClose
                             note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp)) }
                             rows!!.forEach { r ->
                                 Row(
-                                    Modifier.fillMaxWidth().clickable { onOpen(route) }.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                                    Modifier.fillMaxWidth().clickable { onOpen(route) }.background(PanRow, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    if (which == "mail") { Box(Modifier.size(9.dp).background(if (r.strong) PanBlue else Color(0xFFD5DAE5), androidx.compose.foundation.shape.CircleShape)); Spacer(Modifier.width(12.dp)) }
                                     Column(Modifier.weight(1f)) {
-                                        Text(r.title, fontWeight = if (r.strong) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Ink)
-                                        if (r.sub.isNotBlank()) Text(r.sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(r.title, fontWeight = if (r.strong) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PanInk)
+                                        if (r.sub.isNotBlank()) Text(r.sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PanMuted)
                                     }
-                                    if (r.side.isNotBlank()) { Spacer(Modifier.width(8.dp)); Text(r.side, style = MaterialTheme.typography.labelLarge, color = Red) }
+                                    if (r.side.isNotBlank()) { Spacer(Modifier.width(8.dp)); Text(r.side, style = MaterialTheme.typography.labelLarge, color = PanBlue, fontWeight = FontWeight.Bold) }
                                 }
                             }
                         }
                     }
                 }
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 5.dp).background(Color(0xFFC9D0DE), RoundedCornerShape(3.dp)))
             }
         }
     }

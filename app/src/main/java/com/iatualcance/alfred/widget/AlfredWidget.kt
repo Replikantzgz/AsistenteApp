@@ -77,7 +77,10 @@ class AlfredWidget : AppWidgetProvider() {
             val today = LocalDate.now()
             val ym = YearMonth.from(today).plusMonths(prefs.getInt("monthOffset", 0).toLong())
             val byDay = counts(ctx, ym)
-            setTextViewText(R.id.cal_title, ym.format(title).replaceFirstChar { it.uppercase() })
+            val mt = SpannableStringBuilder(ym.month.getDisplayName(java.time.format.TextStyle.FULL, Locale("es", "ES")).replaceFirstChar { it.uppercase() })
+            mt.setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, mt.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val ys = mt.length; mt.append(" ${ym.year}"); mt.setSpan(ForegroundColorSpan(Color.parseColor("#77726A")), ys, mt.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setTextViewText(R.id.cal_title, mt)
             setOnClickPendingIntent(R.id.cal_title, action(ctx, ACTION_TODAY, 30))
             setOnClickPendingIntent(R.id.cal_prev, action(ctx, ACTION_PREV, 31))
             setOnClickPendingIntent(R.id.cal_next, action(ctx, ACTION_NEXT, 32))
@@ -91,17 +94,27 @@ class AlfredWidget : AppWidgetProvider() {
                 val n = byDay[day.toString()] ?: 0
                 val isToday = day == today
                 val sb = SpannableStringBuilder(day.dayOfMonth.toString())
-                if (isToday) { sb.setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); sb.setSpan(ForegroundColorSpan(Color.parseColor("#D7301F")), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+                if (isToday) { sb.setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); sb.setSpan(ForegroundColorSpan(Color.WHITE), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
                 sb.append('\n')
-                val bars = "▬".repeat(minOf(n, 3)).ifEmpty { " " }
-                val st = sb.length; sb.append(bars)
-                sb.setSpan(ForegroundColorSpan(Color.parseColor("#D7301F")), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val dots = "●".repeat(minOf(n, 3)).toCharArray().joinToString(" ").ifEmpty { " " }
+                val st = sb.length; sb.append(dots)
+                sb.setSpan(ForegroundColorSpan(Color.parseColor("#A9854F")), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(android.text.style.RelativeSizeSpan(0.45f), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setTextViewText(id, sb)
-                setInt(id, "setBackgroundResource", if (isToday) R.drawable.widget_today_bg else 0)
+                setInt(id, "setBackgroundResource", if (isToday) R.drawable.wg_today_bg else 0)
                 setOnClickPendingIntent(id, open(ctx, "dia:$day", 100 + i))
             }
 
-            setTextViewText(R.id.widget_text, prefs.getString("notes", null) ?: "Aún no hay notas ni tareas.")
+            val noteLines = (prefs.getString("notes", null) ?: "Aún no hay notas ni tareas.").split("\n").filter { it.isNotBlank() }
+            val nsb = SpannableStringBuilder()
+            noteLines.forEachIndexed { i, l ->
+                if (i > 0) nsb.append("\n")
+                val text = l.removePrefix("☐ ").removePrefix("📝 ").trim()
+                val st = nsb.length; nsb.append(if (l.startsWith("☐")) "○  " else if (l.startsWith("📝")) "▪  " else "")
+                nsb.setSpan(ForegroundColorSpan(Color.parseColor("#A9854F")), st, nsb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                nsb.append(text)
+            }
+            setTextViewText(R.id.widget_text, nsb)
             setOnClickPendingIntent(R.id.widget_text, open(ctx, "notas", 10))
             setOnClickPendingIntent(R.id.widget_mic, open(ctx, "grabar", 12))
             setOnClickPendingIntent(R.id.widget_add, open(ctx, "nota", 13))
