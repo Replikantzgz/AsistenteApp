@@ -13,7 +13,7 @@ permissions:
 
 env:
   # Huella SHA-1 de la clave de firma de Alfred (la registrada en Google Cloud). Si no coincide, no se publica.
-  EXPECTED_SHA1: dd56972dd5cefce35149536a18f268e603de8100
+  EXPECTED_SHA1: f93149d4ab39b410b590b696dd983c20178863ff
 
 jobs:
   build:
