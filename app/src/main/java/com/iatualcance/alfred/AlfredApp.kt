@@ -75,6 +75,13 @@ class Services(private val app: Application) {
     fun start() {
         scope.launch { store.tasks.collectLatest { delay(400); refreshReminders(false) } }
         scope.launch { store.notes.collectLatest { delay(400); refreshReminders(false) } }
+        // Copia automática en Drive 90 s después del último cambio. Nunca se sube una copia vacía (pisaría la buena tras reinstalar).
+        scope.launch {
+            combine(store.notes, store.tasks, store.templates) { _, _, _ -> Unit }.drop(1).collectLatest {
+                delay(90_000)
+                if (hasGoogle && settings.backupAuto.value && !store.isEmpty()) runCatching { backupToDrive() }
+            }
+        }
         scope.launch {
             combine(listOf(settings.notifyEvents, settings.notifyTasks, settings.leadMin, settings.account, settings.dailySummary, settings.summaryMinutes)) { it.toList() }
                 .drop(1).collectLatest { delay(400); refreshReminders(true) }
@@ -266,6 +273,22 @@ class Services(private val app: Application) {
     suspend fun backupToDrive(): String {
         val f = google.upload(store.exportAll().toByteArray(), "Copia de seguridad Alfred.json", "application/json", google.folder(null), backupId())
         return f.name
+    }
+
+    /** Recupera lo guardado en la copia de Drive (añade lo que falte). Devuelve (notas, tareas, plantillas) añadidas, o null si no hay copia. */
+    suspend fun restoreFromDrive(): Triple<Int, Int, Int>? = withContext(Dispatchers.IO) {
+        val id = backupId() ?: return@withContext null
+        val obj = google.readJson(id)
+        store.importMissing(com.iatualcance.alfred.google.Http.json.decodeFromJsonElement(com.iatualcance.alfred.data.Backup.serializer(), obj))
+    }
+
+    /** Tras una instalación limpia: si no hay datos y hay copia en Drive, la recupera sola (una vez). */
+    suspend fun autoRestoreIfEmpty(): String? {
+        if (settings.restoreTried || !hasGoogle || !store.isEmpty()) return null
+        return try {
+            val r = restoreFromDrive(); settings.restoreTried = true
+            r?.let { (n, t, p) -> if (n + t + p > 0) "He recuperado de Drive: $n notas, $t tareas y $p plantillas" else null }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
     }
 
     private suspend fun backupId(): String? =

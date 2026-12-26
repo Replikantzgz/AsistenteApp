@@ -342,6 +342,9 @@ class GoogleApi(private val auth: GoogleAuth) {
         }
     }
 
+    /** Contenido de un fichero JSON de Drive. */
+    suspend fun readJson(id: String): JsonObject = call("GET", "$dr/$id", mapOf("alt" to "media"))
+
     suspend fun deleteFile(id: String) { call("DELETE", "$dr/$id") }
 
     // ---- Explorador de Drive (permiso completo) ----------------------------------------------------------------

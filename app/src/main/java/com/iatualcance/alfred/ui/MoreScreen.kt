@@ -397,6 +397,12 @@ private fun SettingsScreen() {
         // ------------------------------------------------------------------ Drive
         Section("Drive") {
             SwitchRow("Subir escaneos automáticamente", "Cada documento escaneado se guarda también en Drive, carpeta Alfred (Facturas o Escaneos).", driveAuto) { sv.settings.setDriveAuto(it) }
+            val backupAuto by sv.settings.backupAuto.collectAsStateCompat()
+            SwitchRow("Copia automática en Drive", "Guarda tus notas, tareas y plantillas en Drive poco después de cada cambio. Al reinstalar, se recuperan solas. Las fotos y audios no entran en la copia.", backupAuto) { sv.settings.setBackupAuto(it) }
+            AppOutlinedButton(enabled = account != null, onClick = { ui.run("Buscando la copia en Drive…") {
+                val r = sv.restoreFromDrive()
+                ui.say(if (r == null) "No hay ninguna copia en tu Drive" else "Recuperadas ${r.first} notas, ${r.second} tareas y ${r.third} plantillas")
+            } }) { Text("Restaurar copia de Drive") }
             AppOutlinedButton(enabled = account != null, onClick = { ui.run("Haciendo copia de seguridad…") { sv.backupToDrive(); ui.say("Copia de notas, tareas y plantillas guardada en Drive") } }) { Text("Hacer copia de seguridad ahora") }
             if (account == null) Hint("Conecta tu cuenta de Google para usar Drive.")
         }

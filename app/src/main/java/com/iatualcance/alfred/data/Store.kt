@@ -122,6 +122,19 @@ class Store(private val ctx: Context) {
         Backup.serializer(), Backup(notes.value, tasks.value, templates.value)
     )
 
+    /** Incorpora una copia de seguridad: añade lo que falta (por id) sin pisar lo que ya hay. Devuelve cuántas notas, tareas y plantillas se han añadido. */
+    fun importMissing(b: Backup): Triple<Int, Int, Int> {
+        val n = b.notas.filter { x -> notes.value.none { it.id == x.id } }
+        val t = b.tareas.filter { x -> tasks.value.none { it.id == x.id } }
+        val p = b.plantillas.filter { x -> templates.value.none { it.id == x.id } }
+        if (n.isNotEmpty()) { notes.update { it + n }; save("notas.json", Note.serializer(), notes.value) }
+        if (t.isNotEmpty()) { tasks.update { it + t }; save("tareas.json", Task.serializer(), tasks.value) }
+        if (p.isNotEmpty()) { templates.update { it + p }; save("plantillas.json", Template.serializer(), templates.value) }
+        return Triple(n.size, t.size, p.size)
+    }
+
+    fun isEmpty() = notes.value.isEmpty() && tasks.value.isEmpty() && templates.value.isEmpty()
+
     fun deleteEverything() {
         attachDir.listFiles()?.forEach { it.delete() }
         dir.listFiles()?.forEach { it.delete() }

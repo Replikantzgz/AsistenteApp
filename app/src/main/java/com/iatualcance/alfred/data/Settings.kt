@@ -30,6 +30,11 @@ class Settings(ctx: Context) {
     val leadMin = MutableStateFlow(p.getInt("leadMin", 15))
     val dailySummary = MutableStateFlow(p.getBoolean("dailySummary", true))
     val summaryMinutes = MutableStateFlow(p.getInt("summaryMinutes", 8 * 60))
+    /** Copia automática de notas, tareas y plantillas en Drive. */
+    val backupAuto = MutableStateFlow(p.getBoolean("backupAuto", true))
+    fun setBackupAuto(v: Boolean) { backupAuto.value = v; p.edit().putBoolean("backupAuto", v).apply() }
+    /** Ya se intentó recuperar la copia de Drive en esta instalación. */
+    var restoreTried: Boolean get() = p.getBoolean("restoreTried", false); set(v) { p.edit().putBoolean("restoreTried", v).apply() }
     val skin = MutableStateFlow(p.getString("skin", "pokemon") ?: "pokemon").also { com.iatualcance.alfred.ui.Skins.current = com.iatualcance.alfred.ui.Skins.byId(it.value) }
     // ---- Consumo de IA del mes (en el propio móvil). Los precios son una estimación y hay que contrastarlos con la página de Gemini.
     private fun month() = java.time.YearMonth.now().toString()
