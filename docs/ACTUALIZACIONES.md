@@ -40,3 +40,15 @@ El número de versión sube solo: `versionCode = nº de ejecución del workflow 
   necesitarán otro alojamiento.
 - Si el APK de la Release no está firmado con la clave de Alfred, Android lo rechaza y la app avisa. El workflow lo
   evita comprobando la huella antes de publicar.
+
+## Aviso con notificación
+
+Además de buscar al abrir la app, Alfred comprueba cada 6 horas (con conexión) si hay una versión nueva y, si la hay,
+avisa con una notificación «Hay una versión nueva de Alfred». Al tocarla, la app descarga la versión y lanza el instalador.
+Solo avisa una vez por versión. Se desactiva con el mismo interruptor de Ajustes → Actualizaciones.
+
+## Clave de firma
+
+La huella SHA-1 vigente es `f93149d4ab39b410b590b696dd983c20178863ff` (clave creada el 2026-12-24). Los secretos del
+repositorio `ALFRED_KEYSTORE_BASE64` y `ALFRED_PASSWORD` deben corresponder a esa clave; el workflow no publica si la huella no coincide.
+Guarda siempre una copia de `alfred.jks` fuera del repositorio: sin ella, las versiones nuevas no se instalan sobre las antiguas.
