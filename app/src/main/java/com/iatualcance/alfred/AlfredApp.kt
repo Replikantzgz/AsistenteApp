@@ -42,6 +42,11 @@ class AlfredApp : Application() {
             androidx.work.PeriodicWorkRequestBuilder<com.iatualcance.alfred.notify.RefreshWorker>(3, java.util.concurrent.TimeUnit.HOURS)
                 .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build()).build(),
         )
+        wm.enqueueUniquePeriodicWork(
+            "check-update", androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+            androidx.work.PeriodicWorkRequestBuilder<com.iatualcance.alfred.update.UpdateCheckWorker>(6, java.util.concurrent.TimeUnit.HOURS)
+                .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build()).build(),
+        )
         wm.enqueueUniqueWork(
             "refresh-reminders-now", androidx.work.ExistingWorkPolicy.REPLACE,
             androidx.work.OneTimeWorkRequestBuilder<com.iatualcance.alfred.notify.RefreshWorker>()
